@@ -36,6 +36,7 @@ def stock(store: int, shipment:int, shipment_items: dict):
             cursor.commit()
 
     except Error as e:
+        connection.rollback()
         print(e)
 
 
