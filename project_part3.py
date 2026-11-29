@@ -13,7 +13,8 @@ def stock(store: int, shipment:int, shipment_items: dict):
             password = getpass("Enter password: ") #BrianLaw67,
         ) as connection:
             with connection.cursor() as cursor:
-            # looks at this in the future, may need to change to shipment table
+                # looks at this in the future, may need to change to shipment table
+
                 cursor.execute("UPDATE Items_In_Shipment SET Items_recieved = 'Arrived' WHERE Shipment_ID = %s", (shipment,))
 
                 cursor.execute("SELECT SUM(Quantity) FROM Items_In_Shipment WHERE Shipment_ID = %s", (shipment,))
@@ -33,11 +34,19 @@ def stock(store: int, shipment:int, shipment_items: dict):
                     if cursor.rowcount == 0:
                         print(f"No update for {item} at store {store}")
 
-            cursor.commit()
+            connection.commit()
+            
+            print(f"SELECT Items.Name, Items_In_Shipment.Quantity FROM Items JOIN Items_In_Shipment ON Items.UPC = Items_In_Shipment.UPC")
+            print(shipment_items.values())
+
+            list_of_discrep = []
+            for _, quantity in shipment_items.items():
+                pass
+            print(list_of_discrep)
 
     except Error as e:
         connection.rollback()
-        print(e)
+        print("Invalid shipment item {} !", e)
 
 
 
