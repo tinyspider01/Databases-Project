@@ -1,3 +1,6 @@
+-- Tables are created parents-first so every FOREIGN KEY points at a table
+-- that already exists.
+
 CREATE TABLE `Stores`(
     `Store_ID` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     `Contact_Phone` VARCHAR(20) NOT NULL,
@@ -7,34 +10,34 @@ CREATE TABLE `Stores`(
     `Postal_Code` VARCHAR(8) NOT NULL,
     `Country` CHAR(2) NOT NULL
 );
-CREATE TABLE `Vendors`(
-    `Name` VARCHAR(32) NOT NULL,
-    `Contact_Phone` VARCHAR(20) NOT NULL,
-    `Contact_Email` VARCHAR(255) NOT NULL,
-    PRIMARY KEY(`Name`)
+
+CREATE TABLE `Store Hours`(
+    `Store_ID` INT UNSIGNED NOT NULL PRIMARY KEY,
+    `Monday_Hours` VARCHAR(64) NOT NULL,
+    `Tuesday_Hours` VARCHAR(64) NOT NULL,
+    `Wednesday_Hours` VARCHAR(64) NOT NULL,
+    `Thursday_Hours` VARCHAR(64) NOT NULL,
+    `Friday_Hours` VARCHAR(64) NOT NULL,
+    `Saturday_Hours` VARCHAR(64) NOT NULL,
+    `Sunday_Hours` VARCHAR(64) NOT NULL,
+    `Holiday_Hours` VARCHAR(64) NOT NULL,
+    FOREIGN KEY (`Store_ID`) REFERENCES `Stores`(`Store_ID`)
 );
+
+CREATE TABLE `Vendors`(
+    `Name` VARCHAR(32) NOT NULL PRIMARY KEY,
+    `Contact_Phone` VARCHAR(20) NOT NULL,
+    `Contact_Email` VARCHAR(255) NOT NULL
+);
+
 CREATE TABLE `Items`(
-    `UPC` CHAR(12) NOT NULL COMMENT 'Foreign Key',
+    `UPC` CHAR(12) NOT NULL PRIMARY KEY,
     `Name` VARCHAR(32) NOT NULL,
     `Standard_Price` DECIMAL(15, 2) NOT NULL,
     `Description` TEXT NOT NULL,
-    `Category` VARCHAR(16) NOT NULL,
-    PRIMARY KEY(`UPC`)
+    `Category` VARCHAR(16) NOT NULL
 );
-CREATE TABLE `Inventory`(
-    `Store_ID` INT NOT NULL,
-    `UPC` CHAR(12) NOT NULL,
-    `Current_Stock` MEDIUMINT NOT NULL,
-    `Item_Location` TINYINT NOT NULL,
-    `Store_Price` DECIMAL(15, 2) NOT NULL,
-    `Total_Product_Loss` INT NOT NULL,
-    `Value_Lost` DECIMAL(15, 2) NOT NULL,
-    `Max_Stock` INT NOT NULL
-);
-ALTER TABLE
-    `Inventory` ADD UNIQUE `inventory_store_id_unique`(`Store_ID`);
-ALTER TABLE
-    `Inventory` ADD UNIQUE `inventory_upc_unique`(`UPC`);
+
 CREATE TABLE `Customer_Accounts`(
     `Account_ID` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     `Membership_ID` BIGINT NULL,
@@ -50,23 +53,45 @@ CREATE TABLE `Customer_Accounts`(
     `Email` VARCHAR(32) NULL,
     `Phone_Number` VARCHAR(20) NULL
 );
-CREATE TABLE `Shipments`(
-    `Shipment_ID` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    `Vendor_Name` VARCHAR(32) NOT NULL,
-    `Store_ID` INT NOT NULL,
-    `Date_Shipped` DATETIME NOT NULL,
-    `Estimated_Time_Of_Arrival` DATETIME NOT NULL,
-    `Date_Received` DATETIME NULL,
-    `Total_Cost` DECIMAL(15, 2) NOT NULL
+
+CREATE TABLE `Employees`(
+    `Store_ID` INT UNSIGNED NOT NULL,
+    `Employee_ID` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `First_Name` VARCHAR(32) NOT NULL,
+    `Last_Name` VARCHAR(32) NOT NULL,
+    `Position` VARCHAR(32) NOT NULL,
+    FOREIGN KEY (`Store_ID`) REFERENCES `Stores`(`Store_ID`)
 );
-ALTER TABLE
-    `Shipments` ADD UNIQUE `shipments_vendor_name_unique`(`Vendor_Name`);
-ALTER TABLE
-    `Shipments` ADD UNIQUE `shipments_store_id_unique`(`Store_ID`);
+
+-- Snowflake: Store_ID + UPC (one row per item per store)
+CREATE TABLE `Inventory`(
+    `Store_ID` INT UNSIGNED NOT NULL,
+    `UPC` CHAR(12) NOT NULL,
+    `Current_Stock` MEDIUMINT NOT NULL,
+    `Item_Location` TINYINT NOT NULL,
+    `Store_Price` DECIMAL(15, 2) NOT NULL,
+    `Total_Product_Loss` INT NOT NULL,
+    `Value_Lost` DECIMAL(15, 2) NOT NULL,
+    `Max_Stock` INT NOT NULL,
+    PRIMARY KEY (`Store_ID`, `UPC`),
+    FOREIGN KEY (`Store_ID`) REFERENCES `Stores`(`Store_ID`),
+    FOREIGN KEY (`UPC`) REFERENCES `Items`(`UPC`)
+);
+
+-- Snowflake: Vendor_Name + UPC (one row per item per vendor)
+CREATE TABLE `Vendor_Items`(
+    `Vendor_Name` VARCHAR(32) NOT NULL,
+    `UPC` CHAR(12) NOT NULL,
+    `Item_Price` DECIMAL(15, 2) NOT NULL,
+    PRIMARY KEY (`Vendor_Name`, `UPC`),
+    FOREIGN KEY (`Vendor_Name`) REFERENCES `Vendors`(`Name`),
+    FOREIGN KEY (`UPC`) REFERENCES `Items`(`UPC`)
+);
+
 CREATE TABLE `Orders`(
-    `Order_ID` INT NOT NULL,
-    `Store_ID` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    `Account_ID` INT NOT NULL,
+    `Order_ID` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `Store_ID` INT UNSIGNED NOT NULL,
+    `Account_ID` INT UNSIGNED NOT NULL,
     `Street` VARCHAR(32) NULL,
     `City` VARCHAR(32) NULL,
     `State/Province` CHAR(2) NULL,
@@ -74,115 +99,54 @@ CREATE TABLE `Orders`(
     `Country` CHAR(2) NULL,
     `Time_Ordered` DATETIME NOT NULL,
     `Time_Shipped` DATETIME NULL,
-    `Employee_ID(instore)` INT NULL,
-    PRIMARY KEY(`Order_ID`)
+    `Employee_ID` INT UNSIGNED NULL,          -- NULL for online orders
+    FOREIGN KEY (`Store_ID`) REFERENCES `Stores`(`Store_ID`),
+    FOREIGN KEY (`Account_ID`) REFERENCES `Customer_Accounts`(`Account_ID`),
+    FOREIGN KEY (`Employee_ID`) REFERENCES `Employees`(`Employee_ID`)
 );
-ALTER TABLE
-    `Orders` ADD UNIQUE `orders_account_id_unique`(`Account_ID`);
-ALTER TABLE
-    `Orders` ADD UNIQUE `orders_employee_id(instore)_unique`(`Employee_ID(instore)`);
-CREATE TABLE `Employees`(
-    `Store_ID` INT NOT NULL,
-    `Employee_ID` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    `First_Name` VARCHAR(32) NOT NULL,
-    `Last_Name` VARCHAR(32) NOT NULL,
-    `Position` VARCHAR(32) NOT NULL
-);
-ALTER TABLE
-    `Employees` ADD UNIQUE `employees_store_id_unique`(`Store_ID`);
+
+-- Snowflake: Order_ID + UPC (one row per item per order)
 CREATE TABLE `Items_In_Order`(
-    `Order_ID` INT UNSIGNED NOT NULL AUTO_INCREMENT UNIQUE KEY,
+    `Order_ID` INT UNSIGNED NOT NULL,
     `UPC` CHAR(12) NOT NULL,
     `Item_Price` DECIMAL(15, 2) NOT NULL,
-    `Quantity` MEDIUMINT NOT NULL
+    `Quantity` MEDIUMINT NOT NULL,
+    PRIMARY KEY (`Order_ID`, `UPC`),
+    FOREIGN KEY (`Order_ID`) REFERENCES `Orders`(`Order_ID`),
+    FOREIGN KEY (`UPC`) REFERENCES `Items`(`UPC`)
 );
-ALTER TABLE
-    `Items_In_Order` ADD UNIQUE `items_in_order_upc_unique`(`UPC`);
-CREATE TABLE `Items_In_Shipment`(
-    `Shipment_ID` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT UNIQUE KEY,
-    `UPC` CHAR(12) NOT NULL,
-    `Quantity` INT NOT NULL
-);
-ALTER TABLE
-    `Items_In_Shipment` ADD UNIQUE `items_in_shipment_upc_unique`(`UPC`);
-CREATE TABLE `Store Hours`(
-    `Store_ID` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    `Monday_Hours` VARCHAR(64) NOT NULL,
-    `Tuesday_Hours` VARCHAR(64) NOT NULL,
-    `Wednesday_Hours` VARCHAR(64) NOT NULL,
-    `Thursday_Hours` VARCHAR(64) NOT NULL,
-    `Friday_Hours` VARCHAR(64) NOT NULL,
-    `Saturday_Hours` VARCHAR(64) NOT NULL,
-    `Sunday_Hours` VARCHAR(64) NOT NULL,
-    `Holiday_Hours` VARCHAR(64) NOT NULL
-);
-CREATE TABLE `Vendor_Items`(
+
+CREATE TABLE `Shipments`(
+    `Shipment_ID` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     `Vendor_Name` VARCHAR(32) NOT NULL,
-    `UPC` CHAR(12) NOT NULL,
-    `Item_Price` DECIMAL(15, 2) NOT NULL
+    `Store_ID` INT UNSIGNED NOT NULL,
+    `Date_Shipped` DATETIME NOT NULL,
+    `Estimated_Time_Of_Arrival` DATETIME NOT NULL,
+    `Date_Received` DATETIME NULL,
+    `Total_Cost` DECIMAL(15, 2) NOT NULL,
+    FOREIGN KEY (`Vendor_Name`) REFERENCES `Vendors`(`Name`),
+    FOREIGN KEY (`Store_ID`) REFERENCES `Stores`(`Store_ID`)
 );
-ALTER TABLE
-    `Vendor_Items` ADD UNIQUE `vendor_items_vendor_name_unique`(`Vendor_Name`);
-ALTER TABLE
-    `Vendor_Items` ADD UNIQUE `vendor_items_upc_unique`(`UPC`);
+
+-- Snowflake: Shipment_ID + UPC (one row per item per shipment)
+CREATE TABLE `Items_In_Shipment`(
+    `Shipment_ID` BIGINT UNSIGNED NOT NULL,
+    `UPC` CHAR(12) NOT NULL,
+    `Quantity` INT NOT NULL,
+    PRIMARY KEY (`Shipment_ID`, `UPC`),
+    FOREIGN KEY (`Shipment_ID`) REFERENCES `Shipments`(`Shipment_ID`),
+    FOREIGN KEY (`UPC`) REFERENCES `Items`(`UPC`)
+);
+
 CREATE TABLE `Reorder_Requests`(
     `Request_ID` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    `Store_ID` INT NOT NULL,
+    `Store_ID` INT UNSIGNED NOT NULL,
     `Vendor_Name` VARCHAR(32) NOT NULL,
     `UPC` CHAR(12) NOT NULL,
     `Quantity` BIGINT NOT NULL,
     `Date_Requested` DATETIME NOT NULL,
-    `Shipment_ID` BIGINT NULL
+    `Shipment_ID` BIGINT UNSIGNED NULL,       -- NULL until the request ships
+    FOREIGN KEY (`Store_ID`) REFERENCES `Stores`(`Store_ID`),
+    FOREIGN KEY (`Vendor_Name`, `UPC`) REFERENCES `Vendor_Items`(`Vendor_Name`, `UPC`),
+    FOREIGN KEY (`Shipment_ID`) REFERENCES `Shipments`(`Shipment_ID`)
 );
-ALTER TABLE
-    `Reorder_Requests` ADD UNIQUE `reorder_requests_vendor_name_unique`(`Vendor_Name`);
-ALTER TABLE
-    `Reorder_Requests` ADD UNIQUE `reorder_requests_upc_unique`(`UPC`);
-ALTER TABLE
-    `Customer_Accounts` ADD CONSTRAINT `customer_accounts_postal_code_foreign` FOREIGN KEY(`Postal_Code`) REFERENCES `Orders`(`Postal_Code`);
-ALTER TABLE
-    `Items_In_Order` ADD CONSTRAINT `items_in_order_order_id_foreign` FOREIGN KEY(`Order_ID`) REFERENCES `Items`(`UPC`);
-ALTER TABLE
-    `Stores` ADD CONSTRAINT `stores_store_id_foreign` FOREIGN KEY(`Store_ID`) REFERENCES `Store Hours`(`Store_ID`);
-ALTER TABLE
-    `Orders` ADD CONSTRAINT `orders_employee_id(instore)_foreign` FOREIGN KEY(`Employee_ID(instore)`) REFERENCES `Employees`(`Employee_ID`);
-ALTER TABLE
-    `Orders` ADD CONSTRAINT `orders_order_id_foreign` FOREIGN KEY(`Order_ID`) REFERENCES `Items_In_Order`(`Order_ID`);
-ALTER TABLE
-    `Customer_Accounts` ADD CONSTRAINT `customer_accounts_street_foreign` FOREIGN KEY(`Street`) REFERENCES `Orders`(`Street`);
-ALTER TABLE
-    `Customer_Accounts` ADD CONSTRAINT `customer_accounts_city_foreign` FOREIGN KEY(`City`) REFERENCES `Orders`(`City`);
-ALTER TABLE
-    `Stores` ADD CONSTRAINT `stores_store_id_foreign` FOREIGN KEY(`Store_ID`) REFERENCES `Inventory`(`Store_ID`);
-ALTER TABLE
-    `Stores` ADD CONSTRAINT `stores_store_id_foreign` FOREIGN KEY(`Store_ID`) REFERENCES `Reorder_Requests`(`Store_ID`);
-ALTER TABLE
-    `Stores` ADD CONSTRAINT `stores_store_id_foreign` FOREIGN KEY(`Store_ID`) REFERENCES `Employees`(`Store_ID`);
-ALTER TABLE
-    `Stores` ADD CONSTRAINT `stores_store_id_foreign` FOREIGN KEY(`Store_ID`) REFERENCES `Shipments`(`Store_ID`);
-ALTER TABLE
-    `Customer_Accounts` ADD CONSTRAINT `customer_accounts_state/province_foreign` FOREIGN KEY(`State/Province`) REFERENCES `Orders`(`State/Province`);
-ALTER TABLE
-    `Vendor_Items` ADD CONSTRAINT `vendor_items_upc_foreign` FOREIGN KEY(`UPC`) REFERENCES `Reorder_Requests`(`UPC`);
-ALTER TABLE
-    `Vendor_Items` ADD CONSTRAINT `vendor_items_vendor_name_foreign` FOREIGN KEY(`Vendor_Name`) REFERENCES `Vendors`(`Name`);
-ALTER TABLE
-    `Orders` ADD CONSTRAINT `orders_account_id_foreign` FOREIGN KEY(`Account_ID`) REFERENCES `Customer_Accounts`(`Account_ID`);
-ALTER TABLE
-    `Shipments` ADD CONSTRAINT `shipments_shipment_id_foreign` FOREIGN KEY(`Shipment_ID`) REFERENCES `Items_In_Shipment`(`Shipment_ID`);
-ALTER TABLE
-    `Items` ADD CONSTRAINT `items_upc_foreign` FOREIGN KEY(`UPC`) REFERENCES `Items_In_Shipment`(`UPC`);
-ALTER TABLE
-    `Stores` ADD CONSTRAINT `stores_store_id_foreign` FOREIGN KEY(`Store_ID`) REFERENCES `Orders`(`Store_ID`);
-ALTER TABLE
-    `Items` ADD CONSTRAINT `items_upc_foreign` FOREIGN KEY(`UPC`) REFERENCES `Inventory`(`UPC`);
-ALTER TABLE
-    `Shipments` ADD CONSTRAINT `shipments_shipment_id_foreign` FOREIGN KEY(`Shipment_ID`) REFERENCES `Reorder_Requests`(`Shipment_ID`);
-ALTER TABLE
-    `Customer_Accounts` ADD CONSTRAINT `customer_accounts_country_foreign` FOREIGN KEY(`Country`) REFERENCES `Orders`(`Country`);
-ALTER TABLE
-    `Items` ADD CONSTRAINT `items_upc_foreign` FOREIGN KEY(`UPC`) REFERENCES `Vendor_Items`(`UPC`);
-ALTER TABLE
-    `Vendor_Items` ADD CONSTRAINT `vendor_items_vendor_name_foreign` FOREIGN KEY(`Vendor_Name`) REFERENCES `Reorder_Requests`(`Vendor_Name`);
-ALTER TABLE
-    `Shipments` ADD CONSTRAINT `shipments_vendor_name_foreign` FOREIGN KEY(`Vendor_Name`) REFERENCES `Vendors`(`Name`);
