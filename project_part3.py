@@ -37,7 +37,39 @@ def stock(store: int, shipment:int, shipment_items: dict):
 
                 cursor.execute("UPDATE Shipments SET Date_Received = NOW() WHERE Shipment_ID = %s",(shipment,))
 
-                
+                for upc, quantity in shipment_items.items():
+
+                    if quantity < 0:
+                        raise StockError(f"Invalid quantity for shipment item {upc}!")
+
+                    cursor.execute("SELECT Name FROM Items WHERE UPC = %s", (upc,))
+                    if cursor.fetchone() is None:
+                        raise StockError(f"Invalid shipment item {upc}!")
+
+                    cursor.execute(
+                        "SELECT 1 FROM Inventory WHERE Store_ID = %s AND UPC = %s",
+                        (store, upc),
+                    )
+                    if cursor.fetchone() is None:
+                        raise StockError(f"Item {upc} is not in the inventory of store {store}!")
+
+                    cursor.execute(
+                        "SELECT 1 FROM Items_In_Shipment WHERE Shipment_ID = %s AND UPC = %s",
+                        (shipment, upc),
+                    )
+                    if cursor.fetchone() is None:
+                        cursor.execute(
+                            "INSERT INTO Items_In_Shipment (Shipment_ID, UPC, Quantity, Quantity_Received) "
+                            "VALUES (%s, %s, 0, %s)",
+                            (shipment, upc, quantity),
+                        )
+                    else:
+                        cursor.execute(
+                            "UPDATE Items_In_Shipment SET Quantity_Received = %s "
+                            "WHERE Shipment_ID = %s AND UPC = %s",
+                            (quantity, shipment, upc),
+                        )
+
 
 
     except StockError as e:
