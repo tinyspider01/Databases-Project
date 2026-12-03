@@ -1,5 +1,3 @@
--- Tables are created parents-first so every FOREIGN KEY points at a table
--- that already exists.
 
 CREATE TABLE `Stores`(
     `Store_ID` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -63,7 +61,6 @@ CREATE TABLE `Employees`(
     FOREIGN KEY (`Store_ID`) REFERENCES `Stores`(`Store_ID`)
 );
 
--- Snowflake: Store_ID + UPC (one row per item per store)
 CREATE TABLE `Inventory`(
     `Store_ID` INT UNSIGNED NOT NULL,
     `UPC` CHAR(12) NOT NULL,
@@ -78,7 +75,6 @@ CREATE TABLE `Inventory`(
     FOREIGN KEY (`UPC`) REFERENCES `Items`(`UPC`)
 );
 
--- Snowflake: Vendor_Name + UPC (one row per item per vendor)
 CREATE TABLE `Vendor_Items`(
     `Vendor_Name` VARCHAR(32) NOT NULL,
     `UPC` CHAR(12) NOT NULL,
@@ -99,13 +95,12 @@ CREATE TABLE `Orders`(
     `Country` CHAR(2) NULL,
     `Time_Ordered` DATETIME NOT NULL,
     `Time_Shipped` DATETIME NULL,
-    `Employee_ID` INT UNSIGNED NULL,          -- NULL for online orders
+    `Employee_ID` INT UNSIGNED NULL,
     FOREIGN KEY (`Store_ID`) REFERENCES `Stores`(`Store_ID`),
     FOREIGN KEY (`Account_ID`) REFERENCES `Customer_Accounts`(`Account_ID`),
     FOREIGN KEY (`Employee_ID`) REFERENCES `Employees`(`Employee_ID`)
 );
 
--- Snowflake: Order_ID + UPC (one row per item per order)
 CREATE TABLE `Items_In_Order`(
     `Order_ID` INT UNSIGNED NOT NULL,
     `UPC` CHAR(12) NOT NULL,
@@ -128,7 +123,6 @@ CREATE TABLE `Shipments`(
     FOREIGN KEY (`Store_ID`) REFERENCES `Stores`(`Store_ID`)
 );
 
--- Snowflake: Shipment_ID + UPC (one row per item per shipment)
 CREATE TABLE `Items_In_Shipment`(
     `Shipment_ID` BIGINT UNSIGNED NOT NULL,
     `UPC` CHAR(12) NOT NULL,
@@ -145,7 +139,7 @@ CREATE TABLE `Reorder_Requests`(
     `UPC` CHAR(12) NOT NULL,
     `Quantity` BIGINT NOT NULL,
     `Date_Requested` DATETIME NOT NULL,
-    `Shipment_ID` BIGINT UNSIGNED NULL,       -- NULL until the request ships
+    `Shipment_ID` BIGINT UNSIGNED NULL, 
     FOREIGN KEY (`Store_ID`) REFERENCES `Stores`(`Store_ID`),
     FOREIGN KEY (`Vendor_Name`, `UPC`) REFERENCES `Vendor_Items`(`Vendor_Name`, `UPC`),
     FOREIGN KEY (`Shipment_ID`) REFERENCES `Shipments`(`Shipment_ID`)
