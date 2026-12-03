@@ -70,7 +70,27 @@ def stock(store: int, shipment:int, shipment_items: dict):
                             (quantity, shipment, upc),
                         )
 
+                    cursor.execute(
+                        "UPDATE Inventory SET Current_Stock = Current_Stock + %s "
+                        "WHERE Store_ID = %s AND UPC = %s",
+                        (quantity, store, upc),
+                    )
 
+                cursor.execute(
+                    "UPDATE Items_In_Shipment SET Quantity_Received = 0 "
+                    "WHERE Shipment_ID = %s AND Quantity_Received IS NULL",
+                    (shipment,),
+                )
+
+                cursor.execute(
+                    "SELECT s.UPC, i.Name, s.Quantity, s.Quantity_Received "
+                    "FROM Items_In_Shipment as s JOIN Items as i ON i.UPC = s.UPC "
+                    "WHERE s.Shipment_ID = %s",
+                    (shipment,),
+                )
+                all_items = cursor.fetchall()
+
+                
 
     except StockError as e:
         if connection is not None:
