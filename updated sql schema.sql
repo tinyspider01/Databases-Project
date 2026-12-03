@@ -1,3 +1,5 @@
+--can uncomment out if needed, commented rn so we dont need to rerun test data frequently
+--DROP TABLE IF EXISTS Stores, Store Hours, Vendors, Items, Customer_Accounts, Employees, Inventory, Vendor_Items, Orders, Items_In_Order, Shipments, Items_In_Shipment, Reorder_Requests;
 
 CREATE TABLE `Stores`(
     `Store_ID` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
