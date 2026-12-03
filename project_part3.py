@@ -1,29 +1,61 @@
 from getpass import getpass
 from mysql.connector import connect, Error
 
+class StockError(Exception):
+    pass
+
 def stock(store: int, shipment:int, shipment_items: dict):
     # must unload shipment and move items into the store.
     # note the shipment has arrived and when it had arrived.
     # count the number of items, in case of vendor error or damaged items.
     # inventory will need to be updated with new stock  
+    if len(shipment_items) == 0:
+        print("Cannot stock 0 items")
+        return
+
     try:
         with connect(
             host="127.0.0.1",
             user = input("Enter username: "),
             password = getpass("Enter password: "), #BrianLaw67
-            database = "",
+            database = "bmart",
         ) as connection:
             with connection.cursor() as cursor:
                 # looks at this in the future, may need to change to shipment table
-                pass
+                cursor.execute("SELECT Store_ID, Vendor_Name, Date_Received FROM Shipments WHERE Shipment_ID = %s FOR UPDATE",(shipment,))
+
+                row = cursor.fetchone()
+
+                if row is None:
+                    raise StockError(f"Invalid shipment {shipment}!")
+                if row[0] != store:
+                    raise StockError(f"Shipment {shipment} does not belong to store {store}!")
+                if row[2] is not None:
+                    raise StockError(f"Shipment {shipment} was already received on {row[2]}!")
+
+                vendor_name = row[1]
+
+                cursor.execute("UPDATE Shipments SET Date_Received = NOW() WHERE Shipment_ID = %s",(shipment,))
+
+                
+
+
+    except StockError as e:
+        if connection is not None:
+            connection.rollback()
+        print(e)
 
     except Error as e:
         connection.rollback()
-        print("Invalid shipment item {} !", e)
+        print(f"Invalid shipment item {e} !")
+
+    finally:
+        cursor.close()
+        connection.close()
 
 
 def main():
-    pass
+    stock(1, 1, {"apple": 1, "banana":2})
 
 if __name__ == "__main__":
     main()
