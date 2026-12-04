@@ -1,7 +1,8 @@
 import datetime
+import mysql.connector
 
 # will set up connection later
-# db = mysql.connector.connect(host="...", user="...", password="...", database="...")
+db = mysql.connector.connect(host="...", user="...", password="...", database="...")
 db = None
 
 
