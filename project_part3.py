@@ -90,7 +90,41 @@ def stock(store: int, shipment:int, shipment_items: dict):
                 )
                 all_items = cursor.fetchall()
 
+                for upc, name, expected, received in all_items:
+                    if received < expected:
+                        shortage = expected - received
+
+                        cursor.execute(
+                            "SELECT 1 FROM Inventory WHERE Store_ID = %s AND UPC = %s",
+                            (store, upc),
+                        )
+                        if cursor.fetchone() is None:
+                            raise StockError(f"Item {upc} is not in the inventory of store {store}!")
+
+                        cursor.execute(
+                            "SELECT Item_Price FROM Vendor_Items WHERE Vendor_Name = %s AND UPC = %s",
+                            (vendor_name, upc),
+                        )
+                        price_row = cursor.fetchone()
+                        price = price_row[0] if price_row is not None else 0
+
+                        cursor.execute(
+                            "UPDATE Inventory "
+                            "SET Total_Product_Loss = Total_Product_Loss + %s, "
+                            "    Value_Lost = Value_Lost + %s "
+                            "WHERE Store_ID = %s AND UPC = %s",
+                            (shortage, shortage * price, store, upc),
+                        )
+
+                cursor.execute(
+                    "UPDATE Vendors SET Fulfillments = Fulfillments + 1 WHERE Name = %s",
+                    (vendor_name,),
+                )
+
+                connection.commit()
+
                 
+
 
     except StockError as e:
         if connection is not None:
