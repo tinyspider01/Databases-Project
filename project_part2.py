@@ -43,7 +43,7 @@ def shipment(store, delivery_date, reorders, shipment_items):
             raise Exception("No reorder requests given!")
 
         vendor = None
-        requested = {}  # UPC -> total quantity requested
+        requested = {}
 
         for request_id in reorders:
             cursor.execute(
