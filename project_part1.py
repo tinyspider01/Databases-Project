@@ -1,4 +1,4 @@
-x    import mysql.connector
+import mysql.connector
 from mysql.connector import errorcode
 
 def reorder(store_id):
