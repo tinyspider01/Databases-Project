@@ -123,7 +123,25 @@ def stock(store: int, shipment:int, shipment_items: dict):
 
                 connection.commit()
 
-                
+                print(f"\nShipment {shipment} from {vendor_name} received at store {store}.")
+
+                print("\nWhat the vendor said was in the shipment:")
+                for upc, name, expected, received in all_items:
+                    print(f"  {name} (UPC {upc}): {expected}")
+
+                print("\nWhat was actually stocked:")
+                for upc, name, expected, received in all_items:
+                    print(f"  {name} (UPC {upc}): {received}")
+
+                print("\nDiscrepancies:")
+                found_any = False
+                for upc, name, expected, received in all_items:
+                    if expected != received:
+                        found_any = True
+                        print(f"  {name} (UPC {upc}): expected {expected}, received {received} "
+                            f"(difference {received - expected})")
+                if not found_any:
+                    print("  None - the shipment matched exactly.")
 
 
     except StockError as e:
