@@ -3,7 +3,9 @@ INSERT INTO Stores (Store_ID, Contact_Phone, Street, City, `State/Province`, Pos
     (1001, '309-555-0101', '1 Main St', 'Bloomington', 'IL', '61701', 'US'),
     (1002, '309-555-0102', '2 Main St', 'Normal', 'IL', '61761', 'US'),
     (1003, '309-555-0103', '3 Main St', 'Peoria', 'IL', '61602', 'US'),
-    (1004, '217-555-0104', '4 Oak Ave', 'Champaign', 'IL', '61820', 'US');
+    (1004, '217-555-0104', '4 Oak Ave', 'Champaign', 'IL', '61820', 'US')
+    (1005, '217-555-0105', '5 Seward St', 'Anchorage', 'AK', '99567', 'US')
+    (1006, '217-555-0106', '6 Darby St', 'Eagle River', 'AK', '99577', 'US');
 
 INSERT INTO `Store Hours` (Store_ID, Monday_Hours, Tuesday_Hours, Wednesday_Hours, Thursday_Hours,
                            Friday_Hours, Saturday_Hours, Sunday_Hours, Holiday_Hours) VALUES
@@ -20,7 +22,12 @@ INSERT INTO Items (UPC, Name, Standard_Price, Description, Category) VALUES
     ('000000001004', 'Rare Item', 9.99, 'No vendor sells this', 'Misc'),
     ('000000001005', 'Apples', 5.99, '3 lb bag of apples', 'Produce'),
     ('000000001006', 'Coffee', 8.49, '12 oz ground coffee', 'Beverages'),
-    ('000000001007', 'Paper Towels', 6.99, '6-roll pack', 'Household');
+    ('000000001007', 'Paper Towels', 6.99, '6-roll pack', 'Household')
+    ('000000001008', 'Super Cookies', 6.99, 'Super Delicious', 'Bakery')
+    ('000000001009', 'Example Item Name', 7.59, 'Even we arent sure what this is', 'Miscellaneous')
+    ('0000000010010', 'Cooper Bears', 99.98, 'Teddy Bears but way better', 'Household')
+    ('0000000010011', 'Phreschy Pharmaceuticals', 10.99, 'Stay Healthy!', 'Pharmacy')
+    ('0000000010012', 'Chicago Bears Tshirt', 15.99, '10-2', 'Clothing');
 
 -- Vendors
 INSERT INTO Vendors (Name, Contact_Phone, Contact_Email) VALUES
@@ -77,7 +84,10 @@ INSERT INTO Orders (Order_ID, Store_ID, Account_ID, Street, City, `State/Provinc
     (1002, 1002, 1002, '45 Pine Rd',  'Normal', 'IL', '61761', 'US', '2026-11-21 18:40:00', '2026-11-22 09:00:00', NULL),
     (1003, 1004, 1003, NULL, NULL, NULL, NULL, NULL, '2026-11-25 14:05:00', NULL, 1006),
     (1004, 1001, 1004, '9 Birch Ln',  'Bloomington', 'IL', '61704', 'US', '2026-12-01 08:30:00', NULL, NULL),
-    (1005, 1003, 1001, NULL,  NULL, NULL, NULL, NULL, '2026-12-02 19:55:00', NULL, 1004);
+    (1005, 1003, 1001, NULL,  NULL, NULL, NULL, NULL, '2026-12-03 19:58:00', NULL, 1004)
+    (1006, 1006, 1004, '15 Brian St',  'Sioux City', 'IN', '62304', 'US', '2026-12-04 04:09:00', NULL, NULL),
+    (1007, 1005, 1001, NULL,  NULL, NULL, NULL, NULL, '2026-11-15 19:57:00', NULL, 1004)
+    (1008, 1001, 1004, '67 PGE Av',  'Kankakee', 'IL', '61814', 'US', '2026-12-01 09:36:00', NULL, NULL),;
 
 INSERT INTO Items_In_Order (Order_ID, UPC, Item_Price, Quantity) VALUES
     (1001, '000000001001', 3.49, 2),
