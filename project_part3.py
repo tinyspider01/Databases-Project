@@ -5,27 +5,39 @@ class StockError(Exception):
     pass
 
 def stock(store: int, shipment:int, shipment_items: dict):
-    # must unload shipment and move items into the store.
-    # note the shipment has arrived and when it had arrived.
-    # count the number of items, in case of vendor error or damaged items.
-    # inventory will need to be updated with new stock  
+    """
+    The stock function, stocks the shiped items into the store
+    :param store: the stores id
+    :param shipment: the shipment id
+    :param shipment_items:  the items and their quantities.
+    
+    """
+
+    # Checks before connecting to the database if the shipment is already empty.
+    # As well as checking if a quantity of an item is less than 0, no negatives.
     if len(shipment_items) == 0:
         print("Cannot stock 0 items")
         return
 
+    for upc, quantity in shipment_items.items():
+        if quantity < 0:
+            print(f"Invalid quantity for shipment item {upc}!")
+            return
+
     try:
         with connect(
-            host="127.0.0.1",
-            user = input("Enter username: "),
-            password = getpass("Enter password: "), #BrianLaw67
-            database = "bmart",
+            host="cs314.iwu.edu",
+            user = "ccdo",
+            password = getpass("Brianlaw67"),
+            database = "ccdo",
         ) as connection:
             with connection.cursor() as cursor:
-                # looks at this in the future, may need to change to shipment table
+                # Sets that the shipment has arrived in the database to the correct store
                 cursor.execute("SELECT Store_ID, Vendor_Name, Date_Received FROM Shipments WHERE Shipment_ID = %s FOR UPDATE",(shipment,))
 
                 row = cursor.fetchone()
 
+                # checks if the shipment exists, at the right store, and if the shipment was already recieved
                 if row is None:
                     raise StockError(f"Invalid shipment {shipment}!")
                 if row[0] != store:
@@ -35,8 +47,10 @@ def stock(store: int, shipment:int, shipment_items: dict):
 
                 vendor_name = row[1]
 
+                # Does the update for when it was recieved
                 cursor.execute("UPDATE Shipments SET Date_Received = NOW() WHERE Shipment_ID = %s",(shipment,))
 
+                # Checks that the quanitiy of the items are valid.
                 for upc, quantity in shipment_items.items():
 
                     if quantity < 0:
@@ -90,6 +104,7 @@ def stock(store: int, shipment:int, shipment_items: dict):
                 )
                 all_items = cursor.fetchall()
 
+                # unloads the shipment, and adds the items into inventory.
                 for upc, name, expected, received in all_items:
                     if received < expected:
                         shortage = expected - received
@@ -106,7 +121,11 @@ def stock(store: int, shipment:int, shipment_items: dict):
                             (vendor_name, upc),
                         )
                         price_row = cursor.fetchone()
-                        price = price_row[0] if price_row is not None else 0
+                         
+                        if price_row is not None: 
+                            price = price_row[0]
+                        else:
+                            0
 
                         cursor.execute(
                             "UPDATE Inventory "
@@ -123,6 +142,7 @@ def stock(store: int, shipment:int, shipment_items: dict):
 
                 connection.commit()
 
+                # Prints the shipment details after the stock function is complete.
                 print(f"\nShipment {shipment} from {vendor_name} received at store {store}.")
 
                 print("\nWhat the vendor said was in the shipment:")
@@ -141,9 +161,10 @@ def stock(store: int, shipment:int, shipment_items: dict):
                         print(f"  {name} (UPC {upc}): expected {expected}, received {received} "
                             f"(difference {received - expected})")
                 if not found_any:
-                    print("  None - the shipment matched exactly.")
+                    print("The shipment did not match exactly.")
 
 
+    # handles any errors in the system
     except StockError as e:
         if connection is not None:
             connection.rollback()
@@ -156,10 +177,3 @@ def stock(store: int, shipment:int, shipment_items: dict):
     finally:
         cursor.close()
         connection.close()
-
-
-def main():
-    stock(1, 1, {"apple": 1, "banana":2})
-
-if __name__ == "__main__":
-    main()
