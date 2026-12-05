@@ -32,7 +32,7 @@ def stock(store: int, shipment:int, shipment_items: dict):
             database = "ccdo",
         ) as connection:
             with connection.cursor() as cursor:
-                # Sets that the shipment has arrived in the database to the correct store
+                # takes the data from the table to be used in the function
                 cursor.execute("SELECT Store_ID, Vendor_Name, Date_Received FROM Shipments WHERE Shipment_ID = %s FOR UPDATE",(shipment,))
 
                 row = cursor.fetchone()
