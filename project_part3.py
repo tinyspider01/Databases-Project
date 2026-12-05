@@ -50,7 +50,7 @@ def stock(store: int, shipment:int, shipment_items: dict):
                 # Does the update for when it was recieved
                 cursor.execute("UPDATE Shipments SET Date_Received = NOW() WHERE Shipment_ID = %s",(shipment,))
 
-                # Checks that the quanitiy of the items are valid.
+                # Checks that the quantity of the items are valid.
                 for upc, quantity in shipment_items.items():
 
                     if quantity < 0:
